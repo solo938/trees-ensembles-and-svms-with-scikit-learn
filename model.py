@@ -282,3 +282,49 @@ def learning_rate_comparison(X_tr, y_tr, X_te, y_te, rates):
     
     return results
 
+# Step 7 - early_stopping_and_partial_dependence
+import numpy as np
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.inspection import partial_dependence
+
+def hist_boosting(X, y, max_iter=500, learning_rate=0.1):
+    # TODO: HistGradientBoostingRegressor with early stopping, validation_fraction=0.2, n_iter_no_change=20, random_state=0
+    model = HistGradientBoostingRegressor(
+        max_iter = max_iter,
+        learning_rate = learning_rate,
+        early_stopping = True,
+        validation_fraction = 0.2,
+        n_iter_no_change = 20,
+        random_state = 0
+    )
+    model.fit(X,y)
+    return model
+
+def iterations_used(model):
+    # TODO: n_iter_
+    return model.n_iter_
+
+
+def partial_dependence_curve(model, X, feature, grid_resolution=20):
+    # TODO: (grid values, averaged predictions) rounded to 3
+    result = partial_dependence(
+        model,
+        X,
+        features=[feature],
+        grid_resolution=grid_resolution
+    )
+    grid = result["grid_values"][0]
+
+    predictions = result["average"][0]
+
+    return (np.round(grid, 3), np.round(predictions, 3))
+
+def is_monotone(values, increasing=True):
+    # TODO: never moves against the direction by more than 0.5
+    diffs = np.diff(values)
+
+    if increasing == True :
+        return np.all(diffs >= -0.5)
+    else:
+        return np.all(diffs <= 0.5)
+

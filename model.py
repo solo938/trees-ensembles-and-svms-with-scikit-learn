@@ -232,3 +232,53 @@ def permutation_importances(model, X, y, feature_names, n_repeats=10):
 
     ))
 
+# Step 6 - gradient_boosting
+import numpy as np
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.metrics import mean_squared_error
+
+def boosting(X, y, n_estimators=500, learning_rate=0.1, max_depth=3):
+    # TODO: GradientBoostingRegressor(..., random_state=0).fit
+    model = GradientBoostingRegressor(
+        n_estimators = n_estimators,
+        learning_rate = learning_rate,
+        max_depth = max_depth,
+        random_state = 0
+    )
+    model.fit(X,y)
+    return model
+
+def staged_rmse(model, X, y):
+    # TODO: RMSE after each stage via staged_predict, rounded to 3
+    rmses = []
+    for pred in model.staged_predict(X):
+        mse = mean_squared_error(y, pred)
+        rmse = np.sqrt(mse)
+        rmses.append(round(rmse, 3))
+    return rmses
+
+
+def best_stage(staged):
+    # TODO: 1-based index of the minimum
+    best_idx = np.argmin(staged)
+
+    return best_idx + 1
+
+
+def learning_rate_comparison(X_tr, y_tr, X_te, y_te, rates):
+    # TODO: {rate: (best_stage, min rmse)}
+    results = {}
+
+    for rate in rates:
+        model = boosting(
+            X_tr,
+            y_tr,
+            learning_rate=rate
+        )
+        staged = staged_rmse(model, X_te, y_te)
+        stage = best_stage(staged)
+        min_rmse = min(staged)
+        results[rate] = (stage, min_rmse)
+    
+    return results
+

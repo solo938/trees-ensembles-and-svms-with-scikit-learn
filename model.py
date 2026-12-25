@@ -353,3 +353,44 @@ def oj_split(df, n_train=800, random_state=0):
         X, y, train_size=n_train, random_state=random_state, stratify=y
     )
 
+# Step 9 - linear_svc
+import numpy as np
+from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+
+def svc_pipeline(kernel, **params):
+    model = make_pipeline(
+        StandardScaler(),
+        SVC(kernel=kernel, random_state=0, **params)
+    )
+    return model
+
+
+def tune_svc(X, y, kernel, param_grid, cv):
+    pipeline = svc_pipeline(kernel)
+    grid = GridSearchCV(pipeline, param_grid=param_grid, cv=cv)
+    grid.fit(X, y)
+    return grid
+
+
+def n_support_vectors(model):
+    estimator = (
+        model.best_estimator_
+        if hasattr(model, "best_estimator_")
+        else model
+    )
+
+    # Get the SVC inside the pipeline
+    svc = estimator[-1]
+
+    return int(np.sum(svc.n_support_))
+
+
+def error_rate(model, X, y):
+    predictions = model.predict(X)
+    error = np.mean(predictions != y)
+    return round(error, 4)
+

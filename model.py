@@ -83,3 +83,66 @@ def rmse(model, X, y):
     mse = mean_squared_error(y, y_pred)
     return round(np.sqrt(mse),3)
 
+# Step 3 - cost_complexity_pruning
+import numpy as np
+from sklearn.model_selection import cross_val_score
+from sklearn.tree import DecisionTreeRegressor
+
+def pruning_path(X, y):
+    # TODO: ccp_alphas without the last value, and leaves per alpha
+    tree = DecisionTreeRegressor(random_state=0)
+    path = tree.cost_complexity_pruning_path(X,y)
+    alphas = path.ccp_alphas[:-1]
+
+    n_leaves = []
+
+    for alpha in alphas:
+        pruned_tree = DecisionTreeRegressor(
+            random_state=0,
+            ccp_alpha = alpha
+        )
+        pruned_tree.fit(X,y)
+        n_leaves.append(pruned_tree.get_n_leaves())
+    
+    return alphas, np.array(n_leaves)
+
+
+def cv_prune(X, y, alphas, cv):
+    # TODO: cross-validated MSE per alpha, rounded to 2 decimals
+    mses = []
+    for alpha in alphas:
+        decision_tree = DecisionTreeRegressor(
+            random_state = 0,
+            ccp_alpha = alpha
+
+        )
+        scores = cross_val_score(
+            decision_tree,
+            X,
+            y,
+            cv=cv,
+            scoring="neg_mean_squared_error"
+            )
+        mses.append(round(-scores.mean(), 2))
+    return mses
+
+
+def best_alpha(alphas, mses):
+    # TODO: alpha with the smallest mse
+    best_idx = np.argmin(mses)
+    return alphas[best_idx]
+
+    
+
+def pruned_tree(X, y, cv):
+    # TODO: tree at the best alpha over at most 30 evenly spaced path alphas
+    alphas, n_leaves = pruning_path(X, y)
+    if len(alphas) > 30:
+        indices = np.linspace(0, len(alphas)-1, 30, dtype=int)
+        alpha = alphas[indices]
+    mses = cv_prune(X, y, alphas, cv)
+    alpha = best_alpha(alphas, mses)
+    tree = DecisionTreeRegressor(random_state=0, ccp_alpha=alpha)
+    tree.fit(X, y)
+    return tree
+

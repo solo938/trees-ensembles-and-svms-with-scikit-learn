@@ -328,3 +328,28 @@ def is_monotone(values, increasing=True):
     else:
         return np.all(diffs <= 0.5)
 
+# Step 8 - oj_data
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+np.set_printoptions(legacy="1.25")  # show NumPy scalars as 0, not np.int64(0)
+
+
+def load_oj():
+    return load_islp('OJ')
+
+
+def oj_xy(df):
+    X = df.drop(columns=["Purchase"]).copy()
+    X["Store7"] = X["Store7"].map({"Yes": 1, "No": 0}).astype(int)
+    y = df["Purchase"] == "MM"
+    return X, y
+
+
+def oj_split(df, n_train=800, random_state=0):
+    X, y = oj_xy(df)
+    return train_test_split(
+        X, y, train_size=n_train, random_state=random_state, stratify=y
+    )
+

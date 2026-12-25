@@ -394,3 +394,68 @@ def error_rate(model, X, y):
     error = np.mean(predictions != y)
     return round(error, 4)
 
+# Step 10 - kernels
+import numpy as np
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import GridSearchCV
+
+
+def _tune(kernel, param_grid, X, y, cv):
+    grid = GridSearchCV(
+        svc_pipeline(kernel),
+        param_grid=param_grid,
+        cv=cv
+    )
+    return grid.fit(X, y)
+
+
+def tune_linear(X, y, cv):
+    param_grid = {
+        "svc__C": [0.01, 0.1, 1, 10]
+    }
+    return _tune("linear", param_grid, X, y, cv)
+
+
+def tune_rbf(X, y, cv):
+    param_grid = {
+        "svc__C": [0.1, 1, 10, 100],
+        "svc__gamma": [0.001, 0.01, 0.1, 1]
+    }
+    return _tune("rbf", param_grid, X, y, cv)
+
+
+def tune_poly(X, y, cv):
+    param_grid = {
+        "svc__C": [0.1, 1, 10, 100],
+        "svc__degree": [2, 3, 4, 5]
+    }
+    return _tune("poly", param_grid, X, y, cv)
+
+
+def roc_auc(model, X, y):
+    scores = model.decision_function(X)
+    return round(float(roc_auc_score(y, scores)), 4)
+
+
+def kernel_comparison(X_tr, y_tr, X_te, y_te, cv):
+    tuners = {
+        "linear": tune_linear,
+        "poly": tune_poly,
+        "rbf": tune_rbf
+    }
+
+    results = {}
+
+    for kernel, tune in tuners.items():
+        model = tune(X_tr, y_tr, cv)
+
+        results[kernel] = {
+            "train_error": error_rate(model, X_tr, y_tr),
+            "test_error": error_rate(model, X_te, y_te),
+            "auc": roc_auc(model, X_te, y_te),
+            "support_vectors": n_support_vectors(model),
+            "best_params": model.best_params_
+        }
+
+    return results
+

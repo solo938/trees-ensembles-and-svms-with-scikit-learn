@@ -146,3 +146,48 @@ def pruned_tree(X, y, cv):
     tree.fit(X, y)
     return tree
 
+# Step 4 - bagging_and_forests
+import numpy as np
+from sklearn.ensemble import BaggingRegressor, RandomForestRegressor
+from sklearn.tree import DecisionTreeRegressor
+
+def bagging(X, y, n_estimators=200):
+    # TODO: BaggingRegressor of trees with oob_score=True, random_state=0
+    model = BaggingRegressor(
+        estimator = DecisionTreeRegressor(),
+        n_estimators = n_estimators,
+        oob_score = True,
+        random_state = 0
+    )
+    model.fit(X,y)
+    return model
+
+    
+
+def random_forest(X, y, max_features, n_estimators=200):
+    # TODO: RandomForestRegressor(n_estimators, max_features, oob_score=True, random_state=0)
+    model = RandomForestRegressor(
+        n_estimators = n_estimators,
+        max_features = max_features,
+        oob_score = True,
+        random_state = 0
+
+    )
+    model.fit(X,y)
+    return model
+
+def oob_rmse(model, y):
+    # TODO: RMSE of oob_prediction_ against y, rounded to 3 decimals
+    errors = y - model.oob_prediction_
+    mse = np.mean(errors ** 2)
+    rmse = np.sqrt(mse)
+    return round(rmse, 3)
+
+def oob_by_max_features(X, y, options):
+    # TODO: {option: oob_rmse}
+    results = {}
+    for option in options:
+        model = random_forest(X, y, max_features=option)
+        results[option] = oob_rmse(model, y)
+    return results
+

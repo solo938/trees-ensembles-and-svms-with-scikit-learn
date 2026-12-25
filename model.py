@@ -459,3 +459,106 @@ def kernel_comparison(X_tr, y_tr, X_te, y_te, cv):
 
     return results
 
+# Step 11 - final_tables
+import numpy as np
+from sklearn.ensemble import (
+    GradientBoostingRegressor,
+    HistGradientBoostingRegressor,
+    RandomForestRegressor,
+)
+from sklearn.metrics import mean_squared_error
+from sklearn.model_selection import GridSearchCV
+from sklearn.tree import DecisionTreeRegressor
+
+
+def regression_table(X_tr, y_tr, X_te, y_te, cv):
+    path = DecisionTreeRegressor(random_state=0).cost_complexity_pruning_path(
+        X_tr, y_tr
+    )
+    alphas = np.unique(np.clip(path.ccp_alphas, 0, None))
+
+    models = {
+        "tree": (
+            DecisionTreeRegressor(random_state=0),
+            {"ccp_alpha": alphas},
+        ),
+        "bagging": (
+            RandomForestRegressor(
+                n_estimators=200,
+                max_features=None,
+                random_state=0
+            ),
+            {},
+        ),
+        "forest": (
+            RandomForestRegressor(random_state=0),
+            {"max_features": ["sqrt", 0.33, 0.5]},
+        ),
+        "boosting": (
+            GradientBoostingRegressor(random_state=0),
+            {
+                "n_estimators": [100, 200, 500],
+                "learning_rate": [0.01, 0.05, 0.1],
+                "max_depth": [1, 2, 3],
+            },
+        ),
+        "hist": (
+            HistGradientBoostingRegressor(random_state=0),
+            {
+                "learning_rate": [0.01, 0.05, 0.1],
+                "max_leaf_nodes": [7, 15, 31],
+            },
+        ),
+    }
+
+    table = {}
+
+    for name, (model, grid) in models.items():
+        search = GridSearchCV(
+            model,
+            grid,
+            cv=cv,
+            scoring="neg_mean_squared_error"
+        )
+        search.fit(X_tr, y_tr)
+
+        predictions = search.predict(X_te)
+        rmse = np.sqrt(mean_squared_error(y_te, predictions))
+
+        if name == "boosting":
+            setting = search.best_params_["n_estimators"]
+        elif name == "bagging":
+            setting = 200
+        else:
+            setting = search.best_params_
+
+        table[name] = (round(float(rmse), 4), setting)
+
+    return table
+
+
+def format_rows(table, metric_name):
+    rows = sorted(table.items(), key=lambda item: item[1][0])
+
+    return [
+        f"{name:<10} {metric_name}={value:7.3f} setting={setting}"
+        for name, (value, setting) in rows
+    ]
+
+
+def svm_rows(cmp):
+    rows = sorted(
+        cmp.items(),
+        key=lambda item: item[1]["test_error"]
+    )
+
+    return [
+        (
+            f"{kernel:<10} "
+            f"test_error={values['test_error']:.4f} "
+            f"auc={values['auc']:.4f} "
+            f"support_vectors={values['support_vectors']}"
+        )
+        for kernel, values in rows
+    ]
+

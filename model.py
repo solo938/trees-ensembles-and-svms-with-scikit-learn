@@ -191,3 +191,44 @@ def oob_by_max_features(X, y, options):
         results[option] = oob_rmse(model, y)
     return results
 
+# Step 5 - feature_importance
+import numpy as np
+from sklearn.inspection import permutation_importance
+
+def importances(model, feature_names):
+    # TODO: {name: importance} sorted descending, 4 decimals
+    importance_dict = {}
+    values = model.feature_importances_
+    for name, value in zip(feature_names, values):
+        importance_dict[name] = round(value, 4)
+    return dict(sorted(
+        importance_dict.items(),
+        key=lambda item: item[1],
+        reverse = True
+    ))
+
+def top_features(model, feature_names, k):
+    # TODO: first k names
+    importance_dict = importances(model, feature_names)
+    return list(importance_dict.keys())[:k]
+
+def permutation_importances(model, X, y, feature_names, n_repeats=10):
+    # TODO: sorted dict from permutation_importance(..., random_state=0).importances_mean
+    result = permutation_importance(
+        model,
+        X,
+        y,
+        n_repeats = n_repeats,
+        random_state = 0
+    )
+    values = result.importances_mean
+    importance_dict = {}
+    for name, value in zip(feature_names, values):
+        importance_dict[name] = round(value, 4)
+    return dict(sorted(
+        importance_dict.items(),
+        key=lambda item: item[1],
+        reverse = True
+
+    ))
+
